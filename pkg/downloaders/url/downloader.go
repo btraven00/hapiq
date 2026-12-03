@@ -73,7 +73,7 @@ func (d *URLDownloader) Validate(_ context.Context, id string) (*downloaders.Val
 	return result, nil
 }
 
-// GetMetadata issues a HEAD request to retrieve size and content-type.
+// GetMetadata asks the server for the file's size (see probeSize).
 func (d *URLDownloader) GetMetadata(ctx context.Context, id string) (*downloaders.Metadata, error) {
 	headURL, nameHint, err := d.resolveURL(ctx, id)
 	if err != nil {
@@ -116,19 +116,45 @@ func (d *URLDownloader) GetMetadata(ctx context.Context, id string) (*downloader
 		Title:     title,
 		FileCount: 1,
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodHead, headURL, http.NoBody)
+	size, err := d.probeSize(ctx, headURL)
 	if err != nil {
-		return meta, nil
+		// Not fatal: the download itself retries and reports its own errors.
+		_, _ = fmt.Fprintf(os.Stderr, "warning: size of %s unknown: %v\n", headURL, err)
 	}
-	resp, err := d.client.Do(req)
-	if err != nil {
-		return meta, nil
-	}
-	_ = resp.Body.Close()
-	if resp.ContentLength > 0 {
-		meta.TotalSize = resp.ContentLength
-	}
+	meta.TotalSize = size
 	return meta, nil
+}
+
+// probeSize asks for rawURL's size with a HEAD. When HEAD gives none (refused,
+// or a redirect to storage that signs URLs for GET only, as ENCODE's S3 does),
+// it asks for byte 0 and reads the total from Content-Range.
+func (d *URLDownloader) probeSize(ctx context.Context, rawURL string) (int64, error) {
+	var last error
+	for _, method := range []string{http.MethodHead, http.MethodGet} {
+		req, err := http.NewRequestWithContext(ctx, method, rawURL, http.NoBody)
+		if err != nil {
+			return 0, err
+		}
+		if method == http.MethodGet {
+			req.Header.Set("Range", "bytes=0-0")
+		}
+		resp, err := common.DoWithRetry(d.client, req)
+		if err != nil {
+			last = err
+			continue
+		}
+		_ = resp.Body.Close()
+		switch {
+		case resp.StatusCode == http.StatusPartialContent:
+			if _, total := common.ContentRange(resp.Header.Get("Content-Range")); total > 0 {
+				return total, nil
+			}
+		case resp.StatusCode < 300 && resp.ContentLength > 0:
+			return resp.ContentLength, nil
+		}
+		last = fmt.Errorf("%s: HTTP %d, no size given", method, resp.StatusCode)
+	}
+	return 0, last
 }
 
 // Download fetches req.ID into req.OutputDir: one file, or -- when the URL
