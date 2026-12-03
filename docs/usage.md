@@ -140,7 +140,8 @@ of mixing versions. A file can open up to `--parallel` × `--connections`
 connections in total; lower `--connections` for a server that throttles or
 refuses many connections, and `--connections 1` fetches one chunk at a time.
 
-hapiq identifies itself to servers as `Mozilla/5.0 (compatible; hapiq/<version>)`.
+hapiq identifies itself to servers as `hapiq/<version>` (SharePoint share links
+get `Mozilla/5.0 (compatible; hapiq/<version>)`, which SharePoint requires).
 A `--header "User-Agent: ..."` replaces it.
 
 ### Output

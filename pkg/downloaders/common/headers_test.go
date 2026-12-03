@@ -24,7 +24,7 @@ func TestHeaderTransport(t *testing.T) {
 	}
 
 	get()
-	if ua := got.Get("User-Agent"); !strings.HasPrefix(ua, "Mozilla/5.0 (compatible; hapiq/") {
+	if ua := got.Get("User-Agent"); !strings.HasPrefix(ua, "hapiq/") {
 		t.Errorf("default User-Agent = %q", ua)
 	}
 
