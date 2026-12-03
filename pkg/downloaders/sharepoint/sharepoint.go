@@ -114,7 +114,7 @@ func followToListing(ctx context.Context, client *http.Client, shareURL string) 
 	}
 	// SharePoint serves the redirect chain only to browser-like clients; set
 	// explicitly because this client may not go through common.HeaderTransport.
-	req.Header.Set("User-Agent", common.UserAgent())
+	req.Header.Set("User-Agent", common.BrowserUserAgent())
 
 	resp, err := client.Do(req)
 	if err != nil {

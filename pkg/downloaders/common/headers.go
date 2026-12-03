@@ -8,11 +8,17 @@ import (
 	"github.com/btraven00/hapiq/internal/version"
 )
 
-// UserAgent is how hapiq names itself to every server. The Mozilla/5.0
-// (compatible; ...) form is what crawlers use: some hosts (SharePoint) serve
-// only clients that start with it, and it still says who is asking.
+// UserAgent is how hapiq names itself to every server. It does not claim to
+// be a browser: some hosts (ENCODE) answer any Mozilla/5.0 client with a
+// human-verification page.
 func UserAgent() string {
-	return "Mozilla/5.0 (compatible; hapiq/" + version.String() + ")"
+	return "hapiq/" + version.String()
+}
+
+// BrowserUserAgent is the crawler form, for the few hosts (SharePoint) that
+// serve only clients whose User-Agent starts with Mozilla/5.0.
+func BrowserUserAgent() string {
+	return "Mozilla/5.0 (compatible; " + UserAgent() + ")"
 }
 
 // extraHeaders are the user's --header values. Set once at startup, before any
