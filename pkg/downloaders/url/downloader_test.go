@@ -86,6 +86,31 @@ func TestGetMetadata(t *testing.T) {
 	}
 }
 
+func TestGetMetadata_SizeFromRangeWhenHeadRefused(t *testing.T) {
+	// ENCODE-like: HEAD is refused, a ranged GET gives the total.
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodHead {
+			w.WriteHeader(http.StatusForbidden)
+			return
+		}
+		if r.Header.Get("Range") != "bytes=0-0" {
+			t.Errorf("Range = %q", r.Header.Get("Range"))
+		}
+		w.Header().Set("Content-Range", "bytes 0-0/300577560")
+		w.WriteHeader(http.StatusPartialContent)
+		_, _ = w.Write([]byte("x"))
+	}))
+	defer srv.Close()
+
+	meta, err := New(WithTimeout(5*time.Second)).GetMetadata(context.Background(), srv.URL+"/f.fastq.gz")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if meta.TotalSize != 300577560 {
+		t.Errorf("TotalSize = %d, want 300577560", meta.TotalSize)
+	}
+}
+
 func TestGetMetadata_Unreachable(t *testing.T) {
 	// Unreachable server: GetMetadata should return minimal metadata, not error.
 	d := New(WithTimeout(100 * time.Millisecond))

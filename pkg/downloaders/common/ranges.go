@@ -68,7 +68,7 @@ func fetchToFile(ctx context.Context, client *http.Client, rawURL string, extra 
 		return copyBody(rawURL, resp, f)
 	}
 
-	start, total := contentRange(resp.Header.Get("Content-Range"))
+	start, total := ContentRange(resp.Header.Get("Content-Range"))
 	if start != 0 || total < 0 {
 		_ = resp.Body.Close()
 		return 0, "", "", "", fmt.Errorf("unexpected Content-Range %q for %s", resp.Header.Get("Content-Range"), rawURL)
@@ -142,7 +142,7 @@ func fetchChunk(ctx context.Context, client *http.Client, rawURL string, hdr map
 		resp, err = getWaitingForReady(ctx, client, rawURL, h)
 		if err == nil {
 			code := resp.StatusCode
-			got, _ := contentRange(resp.Header.Get("Content-Range"))
+			got, _ := ContentRange(resp.Header.Get("Content-Range"))
 			switch {
 			case code == http.StatusPartialContent && got == start:
 				if err = writeChunk(resp, f, start, end-start); err == nil {
@@ -179,9 +179,9 @@ func writeChunk(resp *http.Response, f *os.File, off, n int64) error {
 	return err
 }
 
-// contentRange parses "bytes a-b/n" into (a, n). Either is -1 when missing
+// ContentRange parses "bytes a-b/n" into (a, n). Either is -1 when missing
 // or unparseable (n is "*" when the server does not know the size).
-func contentRange(cr string) (start, total int64) {
+func ContentRange(cr string) (start, total int64) {
 	start, total = -1, -1
 	spec, ok := strings.CutPrefix(cr, "bytes ")
 	if !ok {
