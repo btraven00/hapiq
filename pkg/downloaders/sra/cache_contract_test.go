@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/btraven00/hapiq/pkg/cache"
 	"github.com/btraven00/hapiq/pkg/downloaders"
@@ -167,5 +168,31 @@ func TestSRADownloadSkipExistingReportsFile(t *testing.T) {
 	}
 	if len(res.Files) != 1 || !res.Files[0].Skipped || res.Files[0].Path != target || res.FilesSkipped != 1 {
 		t.Fatalf("files=%+v skipped=%d, want one skipped %s", res.Files, res.FilesSkipped, target)
+	}
+}
+
+// A filereport that fails once with 500 is retried, not reported as an error.
+func TestFetchRunInfoRetries500(t *testing.T) {
+	b, m := retryBackoff, retryMaxBackoff
+	retryBackoff, retryMaxBackoff = time.Millisecond, time.Millisecond
+	t.Cleanup(func() { retryBackoff, retryMaxBackoff = b, m })
+
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		if calls == 1 {
+			http.Error(w, "busy", http.StatusInternalServerError)
+			return
+		}
+		_, _ = w.Write([]byte("run_accession\tfastq_ftp\tfastq_md5\tfastq_bytes\n" +
+			"SRR1\tftp.sra.ebi.ac.uk/vol1/SRR1/SRR1_1.fastq.gz\tabc\t4\n"))
+	}))
+	t.Cleanup(srv.Close)
+
+	d := NewSRADownloader()
+	d.client = &http.Client{Transport: rewriteTransport{srv}}
+	runs, err := d.fetchRunInfo(context.Background(), "SRR1")
+	if err != nil || len(runs) != 1 || calls != 2 {
+		t.Fatalf("runs=%v err=%v calls=%d, want 1 run after 2 calls", runs, err, calls)
 	}
 }

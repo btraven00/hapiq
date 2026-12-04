@@ -423,9 +423,11 @@ func (d *SRADownloader) downloadWithMD5(ctx context.Context, url, targetPath, ex
 	}, nil
 }
 
-// Retry schedule for retryFetch; vars so tests can shrink them.
+// Retry schedule for retryFetch and getFilereport; vars so tests can shrink
+// them. Eight attempts back off 1+2+4+8+16+30+30 s, so a host that refuses
+// connections for about a minute and a half (ftp.ebi.ac.uk does) is ridden out.
 var (
-	retryAttempts   = 5
+	retryAttempts   = 8
 	retryBackoff    = time.Second
 	retryMaxBackoff = 30 * time.Second
 )
