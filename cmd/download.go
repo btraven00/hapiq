@@ -221,8 +221,11 @@ func validateAndPrepareDownload() error {
 		return fmt.Errorf("output directory must be specified with --out flag")
 	}
 
-	if err := os.MkdirAll(outputDir, defaultDirPermissions); err != nil {
-		return fmt.Errorf("failed to create output directory: %w", err)
+	// A dry-run writes nothing, so it must not need a writable --out either.
+	if !dryRun {
+		if err := os.MkdirAll(outputDir, defaultDirPermissions); err != nil {
+			return fmt.Errorf("failed to create output directory: %w", err)
+		}
 	}
 
 	return initializeDownloaders()
