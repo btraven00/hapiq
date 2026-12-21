@@ -8,6 +8,8 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/btraven00/hapiq/pkg/downloaders"
@@ -66,3 +68,32 @@ func TestDownloadSkipExistingRecordsWitness(t *testing.T) {
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// TestGetMetadataTotalSizeFromServer: the total is what the server reports
+// for each file, not a per-file placeholder.
+func TestGetMetadataTotalSizeFromServer(t *testing.T) {
+	catalogOnce = sync.Once{}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, ".h5ad") {
+			w.Header().Set("Content-Length", "1234")
+			return
+		}
+		_, _ = w.Write([]byte("Full index,Publication index,Zenodo ID,File Extension\nFoo2020_a,Foo2020,123,h5ad\nFoo2020_b,Foo2020,123,h5ad\n"))
+	}))
+	defer srv.Close()
+	target, _ := url.Parse(srv.URL)
+
+	d := NewScPerturbDownloader()
+	d.client = &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		r.URL.Scheme, r.URL.Host = target.Scheme, target.Host
+		return http.DefaultTransport.RoundTrip(r)
+	})}
+
+	meta, err := d.GetMetadata(context.Background(), "Foo2020")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if meta.TotalSize != 2*1234 {
+		t.Fatalf("TotalSize = %d, want %d", meta.TotalSize, 2*1234)
+	}
+}
