@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -117,8 +118,17 @@ func (d *ScPerturbDownloader) GetMetadata(ctx context.Context, id string) (*down
 		meta.DOI = first.DOI
 	}
 
-	// Estimate total size from Zenodo metadata (we don't do a HEAD per file here).
-	meta.TotalSize = int64(len(matches)) * 500 * 1024 * 1024 // rough 500 MB/file estimate
+	// ponytail: one HEAD per file; ask the Zenodo API once per record if a
+	// publication with many files ever hits the rate limit.
+	for i := range matches {
+		size, err := common.ProbeSize(ctx, d.client, matches[i].DownloadURL())
+		if err != nil {
+			// Not fatal: an unknown size is left out of the total, not guessed.
+			_, _ = fmt.Fprintf(os.Stderr, "warning: size of %s unknown: %v\n", matches[i].FullIndex, err)
+			continue
+		}
+		meta.TotalSize += size
+	}
 
 	return meta, nil
 }
@@ -215,6 +225,7 @@ func (d *ScPerturbDownloader) Download(ctx context.Context, req *downloaders.Dow
 			DownloadStats: &downloaders.DownloadStats{
 				Duration:        result.Duration,
 				BytesDownloaded: result.BytesDownloaded,
+				BytesTotal:      result.BytesTotal,
 				FilesDownloaded: len(result.Files) - result.FilesSkipped,
 			},
 		}
