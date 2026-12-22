@@ -493,7 +493,11 @@ func displayFileList(result *downloaders.DownloadResult) {
 			}
 
 			if dryRun {
-				_, _ = fmt.Fprintf(os.Stderr, "   %s\n", name)
+				if file.Size > 0 { // 0 or negative: the source gave no size
+					_, _ = fmt.Fprintf(os.Stderr, "   %s (%s)\n", name, common.FormatBytes(file.Size))
+				} else {
+					_, _ = fmt.Fprintf(os.Stderr, "   %s\n", name)
+				}
 				if file.SourceURL != "" {
 					_, _ = fmt.Fprintf(os.Stderr, "      → %s\n", file.SourceURL)
 				}
