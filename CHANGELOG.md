@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- Built with Go 1.26.12 (GO-2026-7049, GO-2026-7051, GO-2026-7052 in net/http).
+
 ## [0.1.5] - 2026-11-20
 
 ### Added

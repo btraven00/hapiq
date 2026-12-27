@@ -1,6 +1,6 @@
 module github.com/btraven00/hapiq
 
-go 1.26.11
+go 1.26.12
 
 require (
 	github.com/jlaffaye/ftp v0.2.0
