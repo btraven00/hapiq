@@ -14,8 +14,8 @@ _"Hapiq" means "the one who fetches" in Quechua._
 From [Bioconda](https://anaconda.org/bioconda/hapiq):
 
 ```bash
-conda install -c conda-forge -c bioconda hapiq
-pixi global install -c conda-forge -c bioconda hapiq
+conda install -c bioconda hapiq
+pixi global install -c bioconda hapiq
 pixi add hapiq   # in a pixi project with bioconda in its channels
 ```
 
