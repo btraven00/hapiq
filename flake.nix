@@ -19,7 +19,7 @@
             src = self;
             # Update after changing go.mod / go.sum: set to pkgs.lib.fakeHash,
             # run `nix build`, and copy the hash it reports.
-            vendorHash = "sha256-Up6VDO7BTDatjV42G8aSmGsPAuBxcOp2InMTffHpFXc=";
+            vendorHash = "sha256-EjOsRIsMkFiL2MObitigxl3+0XQoG8IAWKAhHetc8us=";
             subPackages = [ "." ];
             ldflags = [ "-s" "-w" "-X github.com/btraven00/hapiq/internal/version.Version=${version}" ];
             meta = {
